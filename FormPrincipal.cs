@@ -36,6 +36,36 @@ namespace PASO_PEATONAL
                           ControlStyles.UserPaint | 
                           ControlStyles.AllPaintingInWmPaint, true);
             this.UpdateStyles();
+            this.FormClosing += FormPrincipal_FormClosing;
+        }
+
+        private void FormPrincipal_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            timer_carro.Stop();
+            timer_bus.Stop();
+            timer_persona.Stop();
+            LiberarImagen(pic_carro);
+            LiberarImagen(pic_bus);
+            LiberarImagen(pic_persona);
+            LiberarImagen(pic_accidente);
+        }
+
+        private static void LiberarImagen(PictureBox pb)
+        {
+            if (pb.Image != null)
+            {
+                var img = pb.Image;
+                pb.Image = null;
+                img.Dispose();
+            }
+        }
+
+        private static Image CargarImagenSinBloqueo(string path)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            using var ms = new MemoryStream(bytes);
+            using var temp = Image.FromStream(ms);
+            return new Bitmap(temp);
         }
 
         #endregion
@@ -136,13 +166,18 @@ namespace PASO_PEATONAL
             if (!File.Exists(pathPersona)) { CrearImagenPersona(pathPersona); }
             if (!File.Exists(pathAccidente)) { CrearImagenAccidente(pathAccidente); }
 
-            // Cargar las imágenes en los PictureBox
+            // Cargar las imágenes en los PictureBox sin bloquear los archivos PNG en disco
             try
             {
-                pic_carro.Image = Image.FromFile(pathCarro);
-                pic_bus.Image = Image.FromFile(pathBus);
-                pic_persona.Image = Image.FromFile(pathPersona);
-                pic_accidente.Image = Image.FromFile(pathAccidente);
+                LiberarImagen(pic_carro);
+                LiberarImagen(pic_bus);
+                LiberarImagen(pic_persona);
+                LiberarImagen(pic_accidente);
+
+                pic_carro.Image = CargarImagenSinBloqueo(pathCarro);
+                pic_bus.Image = CargarImagenSinBloqueo(pathBus);
+                pic_persona.Image = CargarImagenSinBloqueo(pathPersona);
+                pic_accidente.Image = CargarImagenSinBloqueo(pathAccidente);
             }
             catch (Exception ex)
             {
